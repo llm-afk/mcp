@@ -1,12 +1,13 @@
 # mcp
 
-五个独立的 stdio 服务，共用一个 Git 仓库。面向 Windows x64 和 Python 3.11。按需启动，每个服务一个进程。各子目录保留各自的依赖说明、配置示例和许可信息。
+六个独立的 stdio 服务，共用一个 Git 仓库。面向 Windows x64 和 Python 3.11。按需启动，每个服务一个进程。各子目录保留各自的依赖说明、配置示例和许可信息。
 
 | 服务 | MCP 工具 | 启动命令（在子目录运行） |
 |---|---|---|
 | [CANable](canable-mcp/) | session、send、receive | `python -B server.py` |
 | [DRK10020](drk10020-mcp/) | inspect、set_target、sample、enable、disable | `python -B server.py` |
 | [J-Link](jlink-mcp/) | discover、session、read、write、control、inspect、firmware、channel | `python -B -m jlink_mcp` |
+| [SIGLENT SDS1204X HD](siglent-scope-mcp/) | 状态、通道、时基、边沿触发、采集、截图、波形 CSV | python -B server.py |
 | [Tektronix MSO44B](tek-scope-mcp/) | scope_status、scope_channel、scope_timebase、scope_edge、scope_acquire、scope_capture、scope_screenshot | `python -B server.py` |
 | [XDS110](xds110-mcp/) | discover、session、read、write、control、inspect、firmware | `python -B -m xds110_mcp` |
 
@@ -38,6 +39,8 @@ py -3.11 -m venv .venv
 迁移后重启客户端中的 MCP 进程并刷新工具列表。调试器保留工具名和请求结构。等待硬件访问权的调用在进入工作线程前排队，取消排队请求不会触发后续设备操作。已经发出的写入、上电、烧录等操作可能完成，超时后先核对状态，勿自动重发。电源 sample 会发送控制帧，读取面板用 inspect。
 
 ## 离线验证
+
+以下基准覆盖原有五个服务。鼎阳服务的独立离线测试见 [使用说明](siglent-scope-mcp/)。
 
 ```powershell
 python -B tools/test_contract.py
