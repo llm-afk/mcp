@@ -1,4 +1,4 @@
-# Hardware MCP
+# mcp
 
 五个独立的 stdio 服务，共用一个 Git 仓库。面向 Windows x64 和 Python 3.11。按需启动，每个服务一个进程。各子目录保留各自的依赖说明、配置示例和许可信息。
 
