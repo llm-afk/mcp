@@ -1,0 +1,5 @@
+-r tek-scope-mcp/requirements.txt
+-e ./jlink-mcp
+-e ./xds110-mcp
+pyserial>=3.5,<4
+jsonschema>=4,<5

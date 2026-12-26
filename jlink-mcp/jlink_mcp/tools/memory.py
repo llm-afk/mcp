@@ -1,0 +1,237 @@
+"""内存操作工具函数."""
+
+from typing import Dict, Any, List, Optional
+
+from ..jlink_manager import jlink_manager
+from ..exceptions import JLinkMCPError, JLinkErrorCode
+from ..target_access import read_bytes, write_bytes, validate_span, ensure_halted, register_name as normalize_register
+from ..utils import logger, format_bytes, parse_hex_string
+
+
+def read_memory(address: int, size: int, width: int = 32) -> Dict[str, Any]:
+    """读取指定地址的内存.
+
+    Args:
+        address: 起始地址（十进制或十六进制字符串）
+        size: 读取大小（字节，最大 64KB）
+        width: 访问宽度（8/16/32位，默认 32）
+
+    Returns:
+        包含以下字段的字典:
+        - success: 是否成功
+        - data: 读取的数据（字节列表）
+        - hex_dump: 十六进制格式化字符串
+        - address: 起始地址
+    """
+    try:
+        # 参数验证
+        if size <= 0:
+            raise JLinkMCPError(JLinkErrorCode.INVALID_PARAMETER, f"大小必须大于 0: {size}")
+        if size > 65536:
+            raise JLinkMCPError(JLinkErrorCode.INVALID_PARAMETER, f"大小超过最大限制 64KB: {size}")
+        if width not in (8, 16, 32):
+            raise JLinkMCPError(JLinkErrorCode.INVALID_PARAMETER, f"宽度必须是 8/16/32: {width}")
+
+        validate_span(address, size, width)
+        jlink = jlink_manager.get_jlink()
+        data = read_bytes(jlink, address, size, width)
+
+        hex_dump = format_bytes(data)
+        logger.info(f"读取内存 {address:#x} 大小 {size} 字节成功")
+
+        return {
+            "success": True,
+            "data": list(data),
+            "hex_dump": hex_dump,
+            "address": address
+        }
+    except JLinkMCPError as e:
+        logger.error(f"读取内存失败: {e}")
+        return {
+            "success": False,
+            "data": [],
+            "hex_dump": "",
+            "error": e.to_dict()
+        }
+    except Exception as e:
+        error_msg = str(e)
+        error_code = JLinkErrorCode.READ_FAILED
+        suggestion = "请检查地址是否有效，目标是否处于可访问状态"
+
+        # 解析 pylink-square 错误信息，提供更具体的错误码
+        error_msg_lower = error_msg.lower()
+        if "-3" in error_msg or "running" in error_msg_lower or "busy" in error_msg_lower:
+            error_code = JLinkErrorCode.TARGET_RUNNING
+            suggestion = "目标正在运行，请先调用 halt_cpu 暂停目标后再读取内存"
+        elif "not connected" in error_msg_lower or "no device" in error_msg_lower:
+            error_code = JLinkErrorCode.TARGET_NOT_CONNECTED
+            suggestion = "目标芯片未连接，请检查硬件连接"
+        elif "invalid address" in error_msg_lower or "alignment" in error_msg_lower:
+            error_code = JLinkErrorCode.INVALID_PARAMETER
+            suggestion = "地址无效或未对齐，请检查地址和访问宽度"
+
+        logger.error(f"读取内存失败: {error_msg}")
+        return {
+            "success": False,
+            "data": [],
+            "hex_dump": "",
+            "error": {
+                "code": error_code.value[0],
+                "description": error_msg,
+                "suggestion": suggestion
+            }
+        }
+
+
+def write_memory(address: int, data: str, width: int = 32) -> Dict[str, Any]:
+    """写入内存.
+
+    Args:
+        address: 起始地址
+        data: 要写入的数据（字节列表）
+        width: 访问宽度（8/16/32位，默认 32）
+
+    Returns:
+        包含以下字段的字典:
+        - success: 是否成功
+        - bytes_written: 写入的字节数
+        - message: 状态信息
+    """
+    try:
+        if not data:
+            raise JLinkMCPError(JLinkErrorCode.INVALID_PARAMETER, "数据不能为空")
+
+        data_bytes = parse_hex_string(data)
+
+        validate_span(address, len(data_bytes), width)
+        jlink = jlink_manager.get_jlink()
+        write_bytes(jlink, address, data_bytes, width)
+
+        logger.info(f"写入内存 {address:#x} 大小 {len(data_bytes)} 字节成功")
+
+        return {
+            "success": True,
+            "bytes_written": len(data_bytes),
+            "message": f"成功写入 {len(data_bytes)} 字节到地址 {address:#x}"
+        }
+    except JLinkMCPError as e:
+        logger.error(f"写入内存失败: {e}")
+        return {
+            "success": False,
+            "bytes_written": 0,
+            "error": e.to_dict()
+        }
+    except Exception as e:
+        logger.error(f"写入内存失败: {e}")
+        return {
+            "success": False,
+            "bytes_written": 0,
+            "error": {
+                "code": JLinkErrorCode.WRITE_FAILED.value[0],
+                "description": str(e),
+                "suggestion": "请检查地址、数据是否有效，Flash 是否已解锁"
+            }
+        }
+
+
+def read_registers(register_names: Optional[List[str]] = None) -> Dict[str, Any]:
+    """读取 CPU 寄存器.
+
+    Args:
+        register_names: 寄存器名称列表，None 则读取所有通用寄存器
+
+    Returns:
+        包含以下字段的字典:
+        - success: 是否成功
+        - registers: 寄存器值列表 [{name, value}, ...]
+    """
+    try:
+        jlink = jlink_manager.get_jlink()
+
+        ensure_halted(jlink)
+        names = register_names or [f"R{i}" for i in range(13)] + ["R13 (SP)", "R14", "R15 (PC)", "XPSR", "MSP", "PSP"]
+        registers, errors = [], []
+        for name in names:
+            try:
+                value = jlink.register_read(normalize_register(name))
+                registers.append({"name": name, "value": value & 0xFFFFFFFF})
+            except Exception as exc:
+                errors.append({"name": name, "description": str(exc)})
+        if not jlink.halted():
+            raise JLinkMCPError(JLinkErrorCode.HALT_FAILED, "读取期间目标恢复运行，寄存器快照已丢弃")
+        result = {"success": not errors and bool(registers), "registers": registers, "halted": True, "errors": errors}
+        if not result["success"]:
+            result["error"] = JLinkMCPError(JLinkErrorCode.READ_FAILED, "部分或全部寄存器不可读，详见 errors").to_dict()
+        return result
+
+    except JLinkMCPError as e:
+        logger.error(f"读取寄存器失败: {e}")
+        return {
+            "success": False,
+            "registers": [],
+            "error": e.to_dict()
+        }
+    except Exception as e:
+        logger.error(f"读取寄存器失败: {e}")
+        return {
+            "success": False,
+            "registers": [],
+            "error": {
+                "code": JLinkErrorCode.READ_FAILED.value[0],
+                "description": str(e),
+                "suggestion": "请检查目标是否已暂停，寄存器名称是否正确"
+            }
+        }
+
+
+def write_register(register_name: str, value: int) -> Dict[str, Any]:
+    """写入单个寄存器.
+
+    Args:
+        register_name: 寄存器名称（如 R0, PC, SP 等）
+        value: 寄存器值
+
+    Returns:
+        包含以下字段的字典:
+        - success: 是否成功
+        - register_name: 寄存器名称
+        - value: 写入的值
+    """
+    try:
+        if not register_name:
+            raise JLinkMCPError(JLinkErrorCode.INVALID_PARAMETER, "寄存器名称不能为空")
+
+        jlink = jlink_manager.get_jlink()
+        if not 0 <= value <= 0xFFFFFFFF:
+            raise JLinkMCPError(JLinkErrorCode.INVALID_PARAMETER, "寄存器值必须为无符号 32 位")
+        ensure_halted(jlink)
+        jlink.register_write(normalize_register(register_name), value)
+
+        logger.info(f"写入寄存器 {register_name} = {value:#x} 成功")
+
+        return {
+            "success": True,
+            "register_name": register_name,
+            "value": value,
+            "message": f"成功写入寄存器 {register_name} = {value:#x}"
+        }
+    except JLinkMCPError as e:
+        logger.error(f"写入寄存器失败: {e}")
+        return {
+            "success": False,
+            "register_name": register_name,
+            "value": value,
+            "error": e.to_dict()
+        }
+    except Exception as e:
+        logger.error(f"写入寄存器失败: {e}")
+        return {
+            "success": False,
+            "register_name": register_name,
+            "value": value,
+            "error": {
+                "code": JLinkErrorCode.WRITE_FAILED.value[0],
+                "description": str(e),
+                "suggestion": "请检查寄存器名称是否正确，目标是否已暂停"
+            }
+        }

@@ -1,0 +1,10 @@
+.runtime/
+.cache/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+logs/
+mcp-config.json
+local-profile.json

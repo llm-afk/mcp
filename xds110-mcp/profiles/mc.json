@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "name": "MC / ADM32F036 / APP",
+  "ccxml": "xds110-f28035.ccxml",
+  "core": "C28xx",
+  "address_unit_bits": 16,
+  "required_program_files": ["ccs_base/c2000/flashAlgorithms/FlashAPIInterface2803xV1_00.out"],
+  "regions": [
+    {"name":"part_id","address":4030080,"count":1,"page":1,"kind":"peripheral"},
+    {"name":"csm_status","address":2799,"count":1,"page":1,"kind":"peripheral"},
+    {"name":"M0_M1","address":256,"count":1792,"page":1,"kind":"ram","writable":true},
+    {"name":"PIE_boot_RAM","address":3328,"count":256,"page":1,"kind":"ram","writable":true},
+    {"name":"peripherals","address":24576,"count":8192,"page":1,"kind":"peripheral","writable":true},
+    {"name":"ram_code","address":32768,"count":6144,"page":0,"kind":"ram","writable":true},
+    {"name":"ram_data","address":38912,"count":10240,"page":1,"kind":"ram","writable":true},
+    {"name":"APP_H","address":4096000,"count":8192,"page":0,"kind":"flash","writable":true,"sector":"FlashSectorH"},
+    {"name":"APP_G","address":4104192,"count":8192,"page":0,"kind":"flash","writable":true,"sector":"FlashSectorG"},
+    {"name":"APP_F","address":4112384,"count":8192,"page":0,"kind":"flash","writable":true,"sector":"FlashSectorF"},
+    {"name":"config_E","address":4120576,"count":8192,"page":0,"kind":"flash","sector":"FlashSectorE"},
+    {"name":"download_D","address":4128768,"count":8192,"page":0,"kind":"flash","sector":"FlashSectorD"},
+    {"name":"download_C","address":4136960,"count":8192,"page":0,"kind":"flash","sector":"FlashSectorC"},
+    {"name":"download_B","address":4145152,"count":8192,"page":0,"kind":"flash","sector":"FlashSectorB"},
+    {"name":"boot_A","address":4153344,"count":8184,"page":0,"kind":"flash","sector":"FlashSectorA"}
+  ],
+  "checks": [
+    {"name":"Phase GPIO2..7 disconnected from PWM","page":1,"address":28550,"mask":65520,"expected":0},
+    {"name":"Phase GPIO2..7 low","page":1,"address":28608,"mask":252,"expected":0}
+  ],
+  "flash_boot": [
+    {"name":"C28x EMU_KEY","page":1,"address":3328,"mask":65535,"expected":21930},
+    {"name":"C28x EMU_BMODE FLASH","page":1,"address":3329,"mask":65535,"expected":11}
+  ]
+}

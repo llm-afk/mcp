@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xds110-mcp"
+version = "0.1.4"
+description = "Persistent TI CCS DSS debugger with MCP and a Python API"
+requires-python = ">=3.11"
+dependencies = ["mcp==1.29.0", "pydantic==2.13.4"]
+
+[project.scripts]
+xds110-mcp = "xds110_mcp.server:main"
+
+[tool.setuptools.package-data]
+xds110_mcp = ["bridge.js"]
+
+[tool.setuptools.packages.find]
+include = ["xds110_mcp*"]

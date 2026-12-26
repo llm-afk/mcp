@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- No GEL callback, so attaching never invokes the default F28035 GEL_Reset. -->
+<configurations XML_version="1.2" id="configurations_0">
+  <configuration XML_version="1.2" id="XDS110">
+    <instance XML_version="1.2" desc="XDS110" href="connections/TIXDS110_Connection.xml" id="XDS110" xml="TIXDS110_Connection.xml" xmlpath="connections"/>
+    <connection XML_version="1.2" id="XDS110">
+      <instance XML_version="1.2" href="drivers/tixds510c28x.xml" id="drivers" xml="tixds510c28x.xml" xmlpath="drivers"/>
+      <instance XML_version="1.2" href="drivers/tixds510cla.xml" id="drivers" xml="tixds510cla.xml" xmlpath="drivers"/>
+      <property Type="choicelist" Value="2" id="The JTAG TCLK Frequency (MHz)" ID="USCIF.TCLK_PROGRAM">
+        <choice Name="Fixed with user selected faster value" value="SPECIFIC">
+          <property Type="choicelist" Value="4" id="Select TCK Setting" ID="USCIF.TCLK_FREQUENCY"/>
+        </choice>
+      </property>
+      <platform XML_version="1.2" id="platform_0">
+        <instance XML_version="1.2" desc="TMS320F28035_0" href="devices/f28035.xml" id="TMS320F28035_0" xml="f28035.xml" xmlpath="devices"/>
+        <device XML_version="1.2" id="TMS320F28035_0" partnum="TMS320F28035" description="TMS320F28035">
+          <cpu XML_version="1.2" id="C28xx_0" isa="TMS320C28XX" description="CPU">
+            <property Type="filepathfield" Value="" id="GEL File"/>
+          </cpu>
+        </device>
+      </platform>
+    </connection>
+  </configuration>
+</configurations>
