@@ -1,6 +1,6 @@
 # mcp
 
-六个独立的 stdio 服务，共用一个 Git 仓库。面向 Windows x64 和 Python 3.11。按需启动，每个服务一个进程。各子目录保留各自的依赖说明、配置示例和许可信息。
+六个独立的 stdio 服务，共用一个 Git 仓库。面向 Windows x64 和 Python 3.11 / 3.12。按需启动，每个服务一个进程。各子目录保留各自的依赖说明、配置示例和许可信息。
 
 | 服务 | MCP 工具 | 启动命令（在子目录运行） |
 |---|---|---|
@@ -11,7 +11,23 @@
 | [Tektronix MSO44B](tek-scope-mcp/) | scope_status、scope_channel、scope_timebase、scope_edge、scope_acquire、scope_capture、scope_screenshot | `python -B server.py` |
 | [XDS110](xds110-mcp/) | discover、session、read、write、control、inspect、firmware | `python -B -m xds110_mcp` |
 
-## 安装
+## 新电脑快速安装 CANable 和 DRK10020
+
+使用 Windows x64、Git 和 64 位 Python 3.12。打开 PowerShell 运行以下命令。已有仓库时直接在根目录执行最后一行。
+
+```powershell
+git clone https://github.com/llm-afk/mcp.git
+cd mcp
+py -3.12 tools/setup_usb.py --codex
+```
+
+脚本校验 [两个 SDK 离线包](sdk-wheels/)，创建或复用仓库的 `.venv`，安装 USB 服务依赖，检查 DLL 和协议，再启动两个 stdio 服务并验证工具列表。最后向当前用户的 Codex 配置追加缺少的服务，重启 Codex 生效。已有同名配置指向其他位置时会提示检查，不覆盖。省略 `--codex` 可只安装和测试。使用 Python 3.11 时改用 `py -3.11`。
+
+- 无需额外的 SDK 目录。两份 SDK 直接从仓库安装。首次安装公共 Python 包需要网络，自动优先使用 uv，未安装 uv 时使用 pip。
+- CANable 的数据接口需要 WinUSB，电源通过 USB 虚拟串口通信。设备驱动按电脑和硬件另行准备。自检不打开硬件，不发帧，不改变电源输出。
+- 复测可执行 `.\.venv\Scripts\python.exe -I -B tools/check_usb.py`。仅安装 USB 服务时不需要 TI 或 SEGGER 软件。
+
+## 安装全部服务的 Python 依赖
 
 在项目根目录运行以下命令准备 Python 环境。启动客户端时使用虚拟环境内解释器的绝对路径，并将工作目录设为对应子目录。
 
@@ -20,10 +36,9 @@ py -3.11 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-硬件依赖按服务单独准备。仓库不分发设备驱动、厂商运行库、SVD 和私有 SDK。
+硬件依赖按服务单独准备。设备驱动、TI 和 SEGGER 运行库、SVD 需另行准备。
 
-- CANable 使用 canable-sdk 0.1.4 的 WinUSB 接口，需能导入 `canable` 并提供 list_devices、open_can 和 Frame。
-- DRK10020 使用 drk10020_sdk 0.3.0。安装到解释器，或将 `DRK10020_SDK_DIR` 指向含该包的目录。两个 USB 服务均按需加载 SDK，离线测试无需接设备。
+- [CANable](canable-mcp/) 和 [DRK10020](drk10020-mcp/) 使用仓库内的 0.3.0 SDK。完整安装已包含这两个包，可再运行快速安装命令注册到 Codex。
 - J-Link 安装 SEGGER 软件。需要外设解析时设置 `JLINK_SVD_DIR`。J-Link 代码保留[原 MIT 许可](jlink-mcp/LICENSE)。
 - 示波器设置 `TEK_SCOPE_HOST` 和 `TEK_SCOPE_SERIAL`，也可使用本地 scope.local.json。
 - XDS110 需要 TI CCS/DSS 和驱动，详见[源码启动说明](xds110-mcp/README.md)。没有本地离线包时请直接使用 Python 入口。

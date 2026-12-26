@@ -11,9 +11,9 @@ import anyio
 from mcp.server.fastmcp import FastMCP
 from mcp.server.fastmcp.server import Settings
 
-sdk = Path(os.environ.get("DRK10020_SDK_DIR", Path(__file__).resolve().parents[2] / "sdk"))
-if (sdk / "drk10020_sdk" / "__init__.py").is_file():
-    sys.path.insert(0, str(sdk))
+sdk = os.environ.get("DRK10020_SDK_DIR")
+if sdk and (Path(sdk) / "drk10020_sdk" / "__init__.py").is_file():
+    sys.path.insert(0, sdk)
 
 
 def driver():

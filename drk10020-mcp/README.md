@@ -1,6 +1,6 @@
 # DRK10020 USB MCP
 
-使用桌面 sdk/drk10020_sdk、Python 3.11、mcp 和 pyserial。运行 python -B server.py 通过 stdio 提供工具。每次调用核对型号并释放串口，退出不改变输出。
+按[根目录说明](../README.md)安装，默认使用虚拟环境中的 drk10020_sdk 0.3.0。仅外部开发时需要 DRK10020_SDK_DIR。运行 python -B server.py 通过 stdio 提供工具。每次调用核对型号并释放串口，退出不改变输出。
 
 - inspect() 查找电源，inspect(port) 读取设定值和开关状态。
 - set_target(port, voltage_v, limit_a) 设定并回读，电源已打开时需要显式允许 allow_live。返回的电压电流采样来自本次设定帧，不能当作稳定后的测量值。

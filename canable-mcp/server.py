@@ -52,9 +52,9 @@ def driver():
     try:
         return import_module("canable")
     except ModuleNotFoundError as exc:
-        if exc.name != "canable":
+        if exc.name not in ("canable", "canable_sdk"):
             raise
-        raise RuntimeError("Install canable-sdk 0.1.4 (WinUSB).") from exc
+        raise RuntimeError("Run py -3.12 tools/setup_usb.py in the repository root.") from exc
 
 
 Settings.model_rebuild()
