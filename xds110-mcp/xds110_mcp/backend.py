@@ -15,10 +15,15 @@ class DebugError(RuntimeError):
 
 def runtime(root=None):
     base = Path(root or os.environ.get("XDS110_MCP_RUNTIME") or os.environ.get("TI_MCP_RUNTIME") or Path(__file__).resolve().parents[1]/".runtime/ti")
-    candidates = (base,base/"ccs",base/"deskdb/content/TICloudAgent/win")
-    for candidate in candidates:
-        if (candidate/"ccs_base/DebugServer/packages/ti/dss/java/dss.jar").is_file():
-            return candidate.resolve()
+    roots = [base]
+    if not (root or os.environ.get("XDS110_MCP_RUNTIME") or os.environ.get("TI_MCP_RUNTIME")):
+        for drive in ("C:/ti", "D:/ti"):
+            for pattern in ("uniflash_*", "ccs*"):
+                roots.extend(sorted(Path(drive).glob(pattern), reverse=True))
+    for folder in roots:
+        for candidate in (folder, folder/"ccs", folder/"deskdb/content/TICloudAgent/win"):
+            if (candidate/"ccs_base/DebugServer/packages/ti/dss/java/dss.jar").is_file():
+                return candidate.resolve()
     raise DebugError("RUNTIME_MISSING","Run setup.cmd or set XDS110_MCP_RUNTIME to a CCS/DSS runtime")
 
 def native_path(path):
@@ -28,17 +33,21 @@ def native_path(path):
         raise DebugError("NATIVE_PATH","TI native components require ASCII paths. Clone and build in an English directory such as C:/work/xds110-mcp; spaces are supported.")
     return path
 
+def java_path(root):
+    paths = [root/"jre/bin/java.exe", root/"eclipse/jre/bin/java.exe"]
+    if tuple(p.lower() for p in root.parts[-4:]) == ("deskdb", "content", "ticloudagent", "win"):
+        paths.append(root.parents[3]/"jre/bin/java.exe")
+    paths.append(Path(__file__).resolve().parents[1]/".runtime/ti/jre/bin/java.exe")
+    for p in paths:
+        if p.is_file():
+            return p
+    raise DebugError("JAVA_MISSING", "Install Java bundled with TI CCS or UniFlash")
+
+
 class Backend:
     def __init__(self, root=None):
         self.root = native_path(runtime(root))
-        project = Path(__file__).resolve().parents[1]
-        java_candidates = [
-            self.root/"jre/bin/java.exe", self.root/"eclipse/jre/bin/java.exe",
-            project/".runtime/ti/jre/bin/java.exe",
-        ]
-        java = next((p for p in java_candidates if p.is_file()),None)
-        if not java:
-            raise DebugError("JAVA_MISSING","Run setup.cmd to provision the private Java runtime")
+        java = java_path(self.root)
         base = self.root/"ccs_base"
         env = os.environ.copy()
         env["PATH"] = os.pathsep.join((str(base/"DebugServer/bin"),str(base/"common/bin"),env.get("PATH","")))

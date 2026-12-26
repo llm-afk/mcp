@@ -1,0 +1,3 @@
+-r requirements.txt
+tomlkit>=0.13,<1
+dyno-bench-mcp @ git+https://github.com/llm-afk/dyno-bench-mcp.git@699d9e057c76773490ae9722fb5ec77b69a9664b

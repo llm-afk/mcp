@@ -1,6 +1,30 @@
 # mcp
 
-六个独立的 stdio 服务，共用一个 Git 仓库。面向 Windows x64 和 Python 3.11 / 3.12。按需启动，每个服务一个进程。各子目录保留各自的依赖说明、配置示例和许可信息。
+## Windows 一键安装全部 7 个 MCP
+
+准备 Git for Windows、Codex 和 64 位 Python 3.12（也支持 3.11 或 uv）。将项目放在纯英文路径，例如 `C:\work\mcp`，避免 TI 原生组件的路径限制。首次安装需要联网。
+
+```powershell
+git clone https://github.com/llm-afk/mcp.git
+cd mcp
+.\install.cmd
+```
+
+已克隆时双击根目录的 **install.cmd**。完成后重启 Codex。升级时先 `git pull --ff-only`，再运行同一脚本。
+
+1. 校验两个本地 SDK 包，安装本仓库六个服务及独立的[测功机 MCP](https://github.com/llm-afk/dyno-bench-mcp)。测功机版本固定在 [requirements-all.txt](requirements-all.txt)。共用项目内的 `.venv`。
+2. 逐项启动服务、握手并核对 44 个工具，不打开总线、不改电源、不连接调试目标。自检失败时不会写入 Codex 配置。
+3. 更新当前用户的 `CODEX_HOME/config.toml`，默认在用户目录下的 `.codex`。首次修改已有文件时自动备份，重复执行不重复注册。保留已有环境变量、超时、其他服务及可用的独立测功机入口。同名禁用、远程或自定义命令会保留并提示。
+4. 自动检查 SEGGER 和 TI 运行库。缺少时可选择下载并打开厂商安装向导，需要用户完成许可和系统授权。若下载页要求确认，请按厂商页面操作。设备驱动、示波器地址和台架专用 SDK 见下文。
+
+| 入口 | 功能 |
+|---|---|
+| `install.cmd --no-pause` | 安装并注册所有服务，跳过厂商安装向导和暂停 |
+| `py -3.12 tools/setup_usb.py --all` | 安装和验证全部服务，不写入 Codex |
+| `.\.venv\Scripts\python.exe -I -B tools/check_all.py` | 仅启动自检和检查运行库 |
+| `py -3.12 tools/setup_usb.py --codex` | 仅安装和注册 CANable、电源 |
+
+## 服务列表
 
 | 服务 | MCP 工具 | 启动命令（在子目录运行） |
 |---|---|---|
@@ -10,8 +34,9 @@
 | [SIGLENT SDS1204X HD](siglent-scope-mcp/) | 状态、通道、时基、边沿触发、采集、截图、波形 CSV | python -B server.py |
 | [Tektronix MSO44B](tek-scope-mcp/) | scope_status、scope_channel、scope_timebase、scope_edge、scope_acquire、scope_capture、scope_screenshot | `python -B server.py` |
 | [XDS110](xds110-mcp/) | discover、session、read、write、control、inspect、firmware | `python -B -m xds110_mcp` |
+| [测功机](https://github.com/llm-afk/dyno-bench-mcp) | 设备发现、绑定、只读采集、回放 | `python -B -m dyno_bench_mcp.server` |
 
-## 新电脑快速安装 CANable 和 DRK10020
+## 仅安装 CANable 和 DRK10020
 
 使用 Windows x64、Git 和 64 位 Python 3.12。打开 PowerShell 运行以下命令。已有仓库时直接在根目录执行最后一行。
 
@@ -27,21 +52,22 @@ py -3.12 tools/setup_usb.py --codex
 - CANable 的数据接口需要 WinUSB，电源通过 USB 虚拟串口通信。设备驱动按电脑和硬件另行准备。自检不打开硬件，不发帧，不改变电源输出。
 - 复测可执行 `.\.venv\Scripts\python.exe -I -B tools/check_usb.py`。仅安装 USB 服务时不需要 TI 或 SEGGER 软件。
 
-## 安装全部服务的 Python 依赖
+## 手动安装 Python 依赖
 
 在项目根目录运行以下命令准备 Python 环境。启动客户端时使用虚拟环境内解释器的绝对路径，并将工作目录设为对应子目录。
 
 ```powershell
 py -3.11 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-all.txt
 ```
 
 硬件依赖按服务单独准备。设备驱动、TI 和 SEGGER 运行库、SVD 需另行准备。
 
 - [CANable](canable-mcp/) 和 [DRK10020](drk10020-mcp/) 使用仓库内的 0.3.0 SDK。完整安装已包含这两个包，可再运行快速安装命令注册到 Codex。
 - J-Link 安装 SEGGER 软件。需要外设解析时设置 `JLINK_SVD_DIR`。J-Link 代码保留[原 MIT 许可](jlink-mcp/LICENSE)。
-- 示波器设置 `TEK_SCOPE_HOST` 和 `TEK_SCOPE_SERIAL`，也可使用本地 scope.local.json。
-- XDS110 需要 TI CCS/DSS 和驱动，详见[源码启动说明](xds110-mcp/README.md)。没有本地离线包时请直接使用 Python 入口。
+- 示波器分别在 `tek-scope-mcp/` 和 `siglent-scope-mcp/` 放置本机 `scope.local.json`，格式为 `{"host":"仪器 IP","serial":"仪器序列号"}`。也可分别使用 TEK_SCOPE_HOST / TEK_SCOPE_SERIAL 和 SIGLENT_HOST / SIGLENT_SERIAL。配置文件不随 Git 同步。
+- 测功机的 WH6503 只读客户端随服务提供。其他设备按[台架说明](https://github.com/llm-afk/dyno-bench-mcp)准备独立 SDK 或指定 DYNO_SDK_ROOT，换机后重新核对串口和设备绑定。
+- XDS110 自动查找 C、D 盘 ti 目录下的 UniFlash 和 CCS，也支持 XDS110_MCP_RUNTIME 指定安装目录。需要 TI DSS、Java 和驱动，详见[源码启动说明](xds110-mcp/README.md)。没有本地离线包时请直接使用 Python 入口。
 
 ## 旧接口迁移
 

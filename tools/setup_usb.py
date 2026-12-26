@@ -1,4 +1,4 @@
-"""Install the USB services from a Windows x64 checkout. Never open hardware."""
+"""Install USB services or the complete Windows x64 MCP suite."""
 
 import argparse
 import hashlib
@@ -63,7 +63,11 @@ if __name__ == "__main__":
     parser.add_argument(
         "--codex", action="store_true", help="Register missing USB services"
     )
+    parser.add_argument(
+        "--all", action="store_true", help="Install and check all seven MCP services"
+    )
     args = parser.parse_args()
+    requirements = "requirements-all.txt" if args.all else "requirements-usb.txt"
     if sys.platform != "win32" or sys.maxsize < 2**32 or sys.version_info < (3, 11):
         sys.exit("Use Windows x64 with Python 3.11 or 3.12")
     for name, digest in WHEELS.items():
@@ -79,12 +83,14 @@ if __name__ == "__main__":
         else:
             run(sys.executable, "-m", "venv", ".venv")
     if uv:
-        run(uv, "pip", "install", "--python", PY, "-r", "requirements-usb.txt")
+        run(uv, "pip", "install", "--python", PY, "-r", requirements)
         run(uv, "pip", "check", "--python", PY)
     else:
         run(PY, "-m", "ensurepip", "--upgrade")
-        run(PY, "-m", "pip", "install", "-r", "requirements-usb.txt")
+        run(PY, "-m", "pip", "install", "-r", requirements)
         run(PY, "-m", "pip", "check")
     run(PY, "-I", "-B", "tools/check_usb.py")
-    if args.codex:
+    if args.all:
+        run(PY, "-I", "-B", "tools/check_all.py", *(["--codex"] if args.codex else []))
+    elif args.codex:
         register()
